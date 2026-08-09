@@ -39,6 +39,10 @@
 
     if (settings.xCustomMode === 'image' && settings.xCustomImage) {
       css = `
+        html {
+          background-color: transparent !important;
+        }
+
         body {
           background-image: url('${settings.xCustomImage}') !important;
           background-size: cover !important;
@@ -49,36 +53,35 @@
 
         #react-root,
         #react-root > div,
+        #react-root > div > div,
+        #react-root > div > div > div,
+        #react-root > div > div > div > div,
         [data-testid="primaryColumn"],
         [data-testid="sidebarColumn"] {
           background: transparent !important;
+          background-color: transparent !important;
         }
 
-        [data-testid="primaryColumn"] > div:first-child {
-          background: rgba(255, 255, 255, 0.08) !important;
-          backdrop-filter: blur(16px) saturate(180%) !important;
-          -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
-          border: 1px solid rgba(255, 255, 255, 0.12) !important;
-          border-radius: 16px !important;
+        [style*="background-color: rgb(0, 0, 0)"],
+        [style*="background-color:rgb(0,0,0)"],
+        [style*="background-color: rgb(21, 32, 43)"],
+        [style*="background-color:rgb(21,32,43)"] {
+          background-color: rgba(10, 10, 14, 0.45) !important;
+          backdrop-filter: blur(20px) saturate(180%) !important;
+          -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
         }
 
-        header[role="banner"],
-        nav[role="navigation"],
-        [data-testid="AppTabBar"] {
-          background: rgba(22, 24, 28, 0.65) !important;
-          backdrop-filter: blur(12px) saturate(180%) !important;
-          -webkit-backdrop-filter: blur(12px) saturate(180%) !important;
-          border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+        header[role="banner"] {
+          background-color: rgba(10, 10, 14, 0.45) !important;
+          backdrop-filter: blur(20px) saturate(180%) !important;
+          -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
         }
 
-        [data-testid="sidebarColumn"] > div > div {
+        header[role="banner"] * {
           background: transparent !important;
-        }
-
-        [data-testid="sidebarColumn"] button {
-          background: rgba(22, 24, 28, 0.65) !important;
-          backdrop-filter: blur(12px) saturate(180%) !important;
-          -webkit-backdrop-filter: blur(12px) saturate(180%) !important;
+          background-color: transparent !important;
+          backdrop-filter: none !important;
+          -webkit-backdrop-filter: none !important;
         }
 
         nav[role="navigation"] a,
@@ -89,12 +92,47 @@
         [data-testid="AppTabBar"] button {
           background: transparent !important;
           background-color: transparent !important;
+          backdrop-filter: none !important;
+          -webkit-backdrop-filter: none !important;
+        }
+
+        [data-testid="sidebarColumn"] div:has(input) {
+          background: transparent !important;
+          background-color: transparent !important;
+          backdrop-filter: none !important;
+          -webkit-backdrop-filter: none !important;
+        }
+
+        [data-testid="sidebarColumn"] div:has(> input) {
+          background-color: rgba(0, 0, 0, 0.6) !important;
+          backdrop-filter: blur(12px) saturate(180%) !important;
+          -webkit-backdrop-filter: blur(12px) saturate(180%) !important;
+        }
+
+        .css-g5y9jx.r-1awozwy.r-aqfbo4.r-kemksi.r-18u37iz.r-1h3ijdo.r-6gpygo.r-15ysp7h.r-1xcajam.r-s5r7i3.r-136ojw6.r-1hycxz {
+          background-color: rgba(0, 0, 0, 0.55) !important;
+          backdrop-filter: blur(12px) saturate(180%) !important;
+          -webkit-backdrop-filter: blur(12px) saturate(180%) !important;
+        }
+
+        .css-g5y9jx.r-eqz5dr.r-13qz1uu.r-1habvwh {
+          background-color: rgba(10, 10, 14, 0.45) !important;
+          backdrop-filter: blur(20px) saturate(180%) !important;
+          -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+        }
+
+        .css-g5y9jx.r-eqz5dr.r-13qz1uu.r-1habvwh * {
+          background: transparent !important;
+          background-color: transparent !important;
+          backdrop-filter: none !important;
+          -webkit-backdrop-filter: none !important;
         }
 
         [data-testid="tweetTextarea_0"],
         [data-testid="toolBar"],
         [data-testid="cellInnerDiv"] {
           background: transparent !important;
+          background-color: transparent !important;
         }
       `;
     } else if (settings.xCustomMode === 'color' && settings.xCustomColor) {
