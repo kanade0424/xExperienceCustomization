@@ -1,5 +1,4 @@
 document.addEventListener('DOMContentLoaded', async () => {
-
   const modeToggle = document.getElementById('mode-toggle');
   const imagePanel = document.getElementById('image-panel');
   const colorPanel = document.getElementById('color-panel');
@@ -9,10 +8,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   const previewImg = document.getElementById('preview-img');
   const removeImage = document.getElementById('remove-image');
   const colorPicker = document.getElementById('color-picker');
-  const applyBtn = document.getElementById('apply-btn');
   const resetBtn = document.getElementById('reset-btn');
   const presets = document.querySelectorAll('.preset');
-
 
   const data = await chrome.storage.local.get([
     'xCustomMode',
@@ -20,7 +17,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     'xCustomColor'
   ]);
 
-  
   if (data.xCustomMode === 'color') {
     modeToggle.checked = true;
     showColorMode();
@@ -34,12 +30,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
-  
-  modeToggle.addEventListener('change', () => {
+  modeToggle.addEventListener('change', async () => {
     if (modeToggle.checked) {
       showColorMode();
+      await applyColor();
     } else {
       showImageMode();
+      const stored = await chrome.storage.local.get('xCustomImage');
+      if (stored.xCustomImage) {
+        await applyImage(stored.xCustomImage);
+      }
     }
   });
 
@@ -60,58 +60,36 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = (event) => {
-      previewImg.src = event.target.result;
+    reader.onload = async (event) => {
+      const imageData = event.target.result;
+      previewImg.src = imageData;
       imagePreview.hidden = false;
+      await applyImage(imageData);
     };
     reader.readAsDataURL(file);
   });
 
-  removeImage.addEventListener('click', () => {
+  removeImage.addEventListener('click', async () => {
     previewImg.src = '';
     imagePreview.hidden = true;
     imageUpload.value = '';
-  });
-
-  
-  presets.forEach(btn => {
-    btn.addEventListener('click', () => {
-      colorPicker.value = btn.dataset.color;
-    });
-  });
-
-  applyBtn.addEventListener('click', async () => {
-    const mode = modeToggle.checked ? 'color' : 'image';
-    const settings = { xCustomMode: mode };
-
-    if (mode === 'image') {
-      if (previewImg.src && !imagePreview.hidden) {
-        settings.xCustomImage = previewImg.src;
-      } else if (!previewImg.src) {
-        alert('画像をアップロードしてください');
-        return;
-      }
-    } else {
-      settings.xCustomColor = colorPicker.value;
-    }
-
-    await chrome.storage.local.set(settings);
-
+    await chrome.storage.local.remove('xCustomImage');
     const tabs = await chrome.tabs.query({
       url: ['https://x.com/*', 'https://twitter.com/*']
     });
-
     for (const tab of tabs) {
-      chrome.tabs.sendMessage(tab.id, {
-        action: 'applyBackground',
-        settings: settings
-      }).catch(() => {});
+      chrome.tabs.sendMessage(tab.id, { action: 'resetBackground' }).catch(() => {});
     }
-
-    applyBtn.textContent = '適用済み ✓';
-    setTimeout(() => applyBtn.textContent = '適用', 1500);
   });
 
+  colorPicker.addEventListener('input', debounce(applyColor, 150));
+
+  presets.forEach(btn => {
+    btn.addEventListener('click', async () => {
+      colorPicker.value = btn.dataset.color;
+      await applyColor();
+    });
+  });
 
   resetBtn.addEventListener('click', async () => {
     await chrome.storage.local.remove([
@@ -130,11 +108,44 @@ document.addEventListener('DOMContentLoaded', async () => {
     const tabs = await chrome.tabs.query({
       url: ['https://x.com/*', 'https://twitter.com/*']
     });
-
     for (const tab of tabs) {
-      chrome.tabs.sendMessage(tab.id, {
-        action: 'resetBackground'
-      }).catch(() => {});
+      chrome.tabs.sendMessage(tab.id, { action: 'resetBackground' }).catch(() => {});
     }
   });
+
+  async function applyImage(imageData) {
+    const settings = {
+      xCustomMode: 'image',
+      xCustomImage: imageData
+    };
+    await chrome.storage.local.set(settings);
+    await sendToTabs({ action: 'applyBackground', settings: settings });
+  }
+
+  async function applyColor() {
+    const color = colorPicker.value;
+    const settings = {
+      xCustomMode: 'color',
+      xCustomColor: color
+    };
+    await chrome.storage.local.set(settings);
+    await sendToTabs({ action: 'applyBackground', settings: settings });
+  }
+
+  async function sendToTabs(message) {
+    const tabs = await chrome.tabs.query({
+      url: ['https://x.com/*', 'https://twitter.com/*']
+    });
+    for (const tab of tabs) {
+      chrome.tabs.sendMessage(tab.id, message).catch(() => {});
+    }
+  }
+
+  function debounce(fn, wait) {
+    let timeout;
+    return function(...args) {
+      clearTimeout(timeout);
+      timeout = setTimeout(() => fn.apply(this, args), wait);
+    };
+  }
 });
