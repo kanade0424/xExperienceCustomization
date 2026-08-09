@@ -25,3 +25,40 @@ chrome.windows.onRemoved.addListener((windowId) => {
     settingsWindowId = null;
   }
 });
+
+chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  if (request.action === 'saveSettings') {
+    saveSettings(request.settings)
+      .then(() => sendResponse({ success: true }))
+      .catch((err) => sendResponse({ success: false, error: err.message }));
+    return true;
+  }
+
+  if (request.action === 'removeSettings') {
+    removeSettings(request.keys)
+      .then(() => sendResponse({ success: true }))
+      .catch((err) => sendResponse({ success: false, error: err.message }));
+    return true;
+  }
+
+  return false;
+});
+
+async function saveSettings(settings) {
+  await chrome.storage.local.set(settings);
+  await broadcast({ action: 'applyBackground', settings });
+}
+
+async function removeSettings(keys) {
+  await chrome.storage.local.remove(keys);
+  await broadcast({ action: 'resetBackground' });
+}
+
+async function broadcast(message) {
+  const tabs = await chrome.tabs.query({
+    url: ['https://x.com/*', 'https://twitter.com/*']
+  });
+  for (const tab of tabs) {
+    chrome.tabs.sendMessage(tab.id, message).catch(() => {});
+  }
+}
