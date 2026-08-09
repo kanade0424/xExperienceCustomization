@@ -34,7 +34,7 @@
 
     const style = document.createElement('style');
     style.id = 'x-background-customizer';
-    
+
     let css = '';
 
     if (settings.xCustomMode === 'image' && settings.xCustomImage) {
@@ -117,7 +117,7 @@
 
   function startObserver() {
     if (observer) observer.disconnect();
-    
+
     observer = new MutationObserver(() => {
       if (!document.getElementById('x-background-customizer') && customStyle) {
         document.documentElement.appendChild(customStyle);
@@ -125,4 +125,8 @@
     });
 
     observer.observe(document.documentElement, {
-      childList:
+      childList: true,
+      subtree: true
+    });
+  }
+})();
