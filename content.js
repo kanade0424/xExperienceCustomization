@@ -81,6 +81,16 @@
           -webkit-backdrop-filter: blur(12px) saturate(180%) !important;
         }
 
+        nav[role="navigation"] a,
+        nav[role="navigation"] div[role="link"],
+        nav[role="navigation"] button,
+        [data-testid="AppTabBar"] a,
+        [data-testid="AppTabBar"] div[role="link"],
+        [data-testid="AppTabBar"] button {
+          background: transparent !important;
+          background-color: transparent !important;
+        }
+
         [data-testid="tweetTextarea_0"],
         [data-testid="toolBar"],
         [data-testid="cellInnerDiv"] {
