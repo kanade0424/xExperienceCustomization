@@ -38,7 +38,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       showImageMode();
       const stored = await chrome.storage.local.get('xCustomImage');
       if (stored.xCustomImage) {
-        await applyImage(stored.xCustomImage);
+        await requestSave({ xCustomMode: 'image', xCustomImage: stored.xCustomImage });
       }
     }
   });
@@ -54,17 +54,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   uploadTrigger.addEventListener('click', () => imageUpload.click());
-  
+
   imageUpload.addEventListener('change', async (e) => {
     const file = e.target.files[0];
     if (!file) return;
 
     try {
-      const rawData = await readFileAsDataURL(file);
-      const imageData = await compressImage(rawData);
+      const imageData = await readFileAsDataURL(file);
       previewImg.src = imageData;
       imagePreview.hidden = false;
-      await applyImage(imageData);
+      requestSave({ xCustomMode: 'image', xCustomImage: imageData }).catch(() => {});
     } catch (err) {
       alert('画像のアップロードに失敗しました: ' + err.message);
     }
@@ -79,43 +78,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  function compressImage(dataUrl, maxDimension = 1920, quality = 0.85) {
-    return new Promise((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => {
-        let { width, height } = img;
-        if (width > maxDimension || height > maxDimension) {
-          if (width > height) {
-            height = Math.round(height * (maxDimension / width));
-            width = maxDimension;
-          } else {
-            width = Math.round(width * (maxDimension / height));
-            height = maxDimension;
-          }
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL('image/jpeg', quality));
-      };
-      img.onerror = () => reject(new Error('画像の読み込みに失敗しました'));
-      img.src = dataUrl;
-    });
-  }
-
-  removeImage.addEventListener('click', async () => {
+  removeImage.addEventListener('click', () => {
     previewImg.src = '';
     imagePreview.hidden = true;
     imageUpload.value = '';
-    await chrome.storage.local.remove('xCustomImage');
-    const tabs = await chrome.tabs.query({
-      url: ['https://x.com/*', 'https://twitter.com/*']
-    });
-    for (const tab of tabs) {
-      chrome.tabs.sendMessage(tab.id, { action: 'resetBackground' }).catch(() => {});
-    }
+    requestRemove(['xCustomImage', 'xCustomMode']).catch(() => {});
   });
 
   colorPicker.addEventListener('input', debounce(applyColor, 150));
@@ -127,62 +94,51 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   });
 
-  resetBtn.addEventListener('click', async () => {
-    await chrome.storage.local.remove([
-      'xCustomMode',
-      'xCustomImage',
-      'xCustomColor'
-    ]);
-
+  resetBtn.addEventListener('click', () => {
     previewImg.src = '';
     imagePreview.hidden = true;
     imageUpload.value = '';
     colorPicker.value = '#0f0f23';
     modeToggle.checked = false;
     showImageMode();
-
-    const tabs = await chrome.tabs.query({
-      url: ['https://x.com/*', 'https://twitter.com/*']
-    });
-    for (const tab of tabs) {
-      chrome.tabs.sendMessage(tab.id, { action: 'resetBackground' }).catch(() => {});
-    }
+    requestRemove(['xCustomMode', 'xCustomImage', 'xCustomColor']).catch(() => {});
   });
-
-  async function applyImage(imageData) {
-    const settings = {
-      xCustomMode: 'image',
-      xCustomImage: imageData
-    };
-    try {
-      await chrome.storage.local.set(settings);
-      await sendToTabs({ action: 'applyBackground', settings: settings });
-    } catch (err) {
-      alert('画像の保存に失敗しました: ' + err.message);
-    }
-  }
 
   async function applyColor() {
     const color = colorPicker.value;
-    const settings = {
-      xCustomMode: 'color',
-      xCustomColor: color
-    };
     try {
-      await chrome.storage.local.set(settings);
-      await sendToTabs({ action: 'applyBackground', settings: settings });
+      await requestSave({ xCustomMode: 'color', xCustomColor: color });
     } catch (err) {
       alert('色の保存に失敗しました: ' + err.message);
     }
   }
 
-  async function sendToTabs(message) {
-    const tabs = await chrome.tabs.query({
-      url: ['https://x.com/*', 'https://twitter.com/*']
+  function requestSave(settings) {
+    return new Promise((resolve, reject) => {
+      chrome.runtime.sendMessage({ action: 'saveSettings', settings }, (response) => {
+        if (chrome.runtime.lastError) {
+          reject(new Error(chrome.runtime.lastError.message));
+          return;
+        }
+        if (!response || !response.success) {
+          reject(new Error(response && response.error ? response.error : '保存に失敗しました'));
+          return;
+        }
+        resolve();
+      });
     });
-    for (const tab of tabs) {
-      chrome.tabs.sendMessage(tab.id, message).catch(() => {});
-    }
+  }
+
+  function requestRemove(keys) {
+    return new Promise((resolve, reject) => {
+      chrome.runtime.sendMessage({ action: 'removeSettings', keys }, (response) => {
+        if (chrome.runtime.lastError) {
+          reject(new Error(chrome.runtime.lastError.message));
+          return;
+        }
+        resolve();
+      });
+    });
   }
 
   function debounce(fn, wait) {
