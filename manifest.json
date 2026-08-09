@@ -5,7 +5,8 @@
   "description": "Xの体験をカスタマイズします。",
   "permissions": [
     "storage",
-    "activeTab"
+    "activeTab",
+    "unlimitedStorage"
   ],
   "host_permissions": [
     "https://x.com/*",
