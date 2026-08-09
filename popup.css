@@ -197,7 +197,6 @@ input:not(:checked) + .toggle-slider {
   color: #71767b;
 }
 
-
 .preview-area {
   position: relative;
   border-radius: 12px;
@@ -276,7 +275,7 @@ input:not(:checked) + .toggle-slider {
   margin-top: 24px;
 }
 
-.btn-primary, .btn-secondary {
+.btn-secondary {
   flex: 1;
   padding: 12px;
   border-radius: 9999px;
@@ -285,18 +284,6 @@ input:not(:checked) + .toggle-slider {
   cursor: pointer;
   transition: opacity 0.2s;
   border: none;
-}
-
-.btn-primary {
-  background: #1d9bf0;
-  color: white;
-}
-
-.btn-primary:hover {
-  opacity: 0.9;
-}
-
-.btn-secondary {
   background: transparent;
   color: #e7e9ea;
   border: 1px solid #2f3336;
@@ -305,7 +292,6 @@ input:not(:checked) + .toggle-slider {
 .btn-secondary:hover {
   background: rgba(239, 243, 244, 0.1);
 }
-
 
 .main-content::-webkit-scrollbar {
   width: 6px;
