@@ -55,19 +55,55 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   uploadTrigger.addEventListener('click', () => imageUpload.click());
   
-  imageUpload.addEventListener('change', (e) => {
+  imageUpload.addEventListener('change', async (e) => {
     const file = e.target.files[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = async (event) => {
-      const imageData = event.target.result;
+    try {
+      const rawData = await readFileAsDataURL(file);
+      const imageData = await compressImage(rawData);
       previewImg.src = imageData;
       imagePreview.hidden = false;
       await applyImage(imageData);
-    };
-    reader.readAsDataURL(file);
+    } catch (err) {
+      alert('画像のアップロードに失敗しました: ' + err.message);
+    }
   });
+
+  function readFileAsDataURL(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (event) => resolve(event.target.result);
+      reader.onerror = () => reject(new Error('ファイルの読み込みに失敗しました'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function compressImage(dataUrl, maxDimension = 1920, quality = 0.85) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxDimension || height > maxDimension) {
+          if (width > height) {
+            height = Math.round(height * (maxDimension / width));
+            width = maxDimension;
+          } else {
+            width = Math.round(width * (maxDimension / height));
+            height = maxDimension;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = () => reject(new Error('画像の読み込みに失敗しました'));
+      img.src = dataUrl;
+    });
+  }
 
   removeImage.addEventListener('click', async () => {
     previewImg.src = '';
@@ -118,8 +154,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       xCustomMode: 'image',
       xCustomImage: imageData
     };
-    await chrome.storage.local.set(settings);
-    await sendToTabs({ action: 'applyBackground', settings: settings });
+    try {
+      await chrome.storage.local.set(settings);
+      await sendToTabs({ action: 'applyBackground', settings: settings });
+    } catch (err) {
+      alert('画像の保存に失敗しました: ' + err.message);
+    }
   }
 
   async function applyColor() {
@@ -128,8 +168,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       xCustomMode: 'color',
       xCustomColor: color
     };
-    await chrome.storage.local.set(settings);
-    await sendToTabs({ action: 'applyBackground', settings: settings });
+    try {
+      await chrome.storage.local.set(settings);
+      await sendToTabs({ action: 'applyBackground', settings: settings });
+    } catch (err) {
+      alert('色の保存に失敗しました: ' + err.message);
+    }
   }
 
   async function sendToTabs(message) {
