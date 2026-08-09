@@ -55,8 +55,11 @@
         }
 
         [data-testid="primaryColumn"] > div:first-child {
-          background: rgba(0, 0, 0, 0.4) !important;
-          backdrop-filter: blur(2px) !important;
+          background: rgba(255, 255, 255, 0.08) !important;
+          backdrop-filter: blur(16px) saturate(180%) !important;
+          -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
+          border: 1px solid rgba(255, 255, 255, 0.12) !important;
+          border-radius: 16px !important;
         }
 
         header[role="banner"],
@@ -69,8 +72,13 @@
         }
 
         [data-testid="sidebarColumn"] > div > div {
-          background: rgba(0, 0, 0, 0.3) !important;
-          backdrop-filter: blur(4px) !important;
+          background: transparent !important;
+        }
+
+        [data-testid="sidebarColumn"] button {
+          background: rgba(22, 24, 28, 0.65) !important;
+          backdrop-filter: blur(12px) saturate(180%) !important;
+          -webkit-backdrop-filter: blur(12px) saturate(180%) !important;
         }
 
         [data-testid="tweetTextarea_0"],
