@@ -115,13 +115,13 @@
           -webkit-backdrop-filter: blur(12px) saturate(180%) !important;
         }
 
-        .css-g5y9jx.r-eqz5dr.r-13qz1uu.r-1habvwh {
+        .css-g5y9jx r-15zivkp r-1bymd8e r-13qz1uu {
           background-color: rgba(10, 10, 14, 0.45) !important;
           backdrop-filter: blur(20px) saturate(180%) !important;
           -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
         }
 
-        .css-g5y9jx.r-eqz5dr.r-13qz1uu.r-1habvwh * {
+        .css-g5y9jx r-15zivkp r-1bymd8e r-13qz1uu * {
           background: transparent !important;
           background-color: transparent !important;
           backdrop-filter: none !important;
