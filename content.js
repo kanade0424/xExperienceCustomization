@@ -141,8 +141,8 @@
         background-color: var(--x-custom-panel) !important;
       }
 
-      :is(header[role="banner"], [data-testid="primaryColumn"], [data-testid="sidebarColumn"])
-        :is(${themeBackgrounds}):not(:is(button, a, [role="button"], [role="link"], [role="dialog"] *)) {
+      :where(header[role="banner"], [data-testid="primaryColumn"], [data-testid="sidebarColumn"])
+        :where(${themeBackgrounds}):not(:where(button, a, [role="button"], [role="link"], [role="dialog"] *)) {
         background-color: transparent !important;
       }
 
