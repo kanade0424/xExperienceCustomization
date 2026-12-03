@@ -73,16 +73,28 @@
 
   async function isLightImage(source) {
     try {
-      const image = new Image();
-      image.src = source;
-      await image.decode();
-
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = sampleSize;
       const context = canvas.getContext('2d');
       context.fillStyle = backdropColor;
       context.fillRect(0, 0, sampleSize, sampleSize);
-      context.drawImage(image, 0, 0, sampleSize, sampleSize);
+      const blob = await fetch(source).then((response) => response.blob());
+      if (blob.type === 'image/svg+xml') {
+        const image = await new Promise((resolve, reject) => {
+          const element = new Image();
+          element.onload = () => resolve(element);
+          element.onerror = reject;
+          element.src = source;
+        });
+        context.drawImage(image, 0, 0, sampleSize, sampleSize);
+      } else {
+        const image = await createImageBitmap(blob);
+        try {
+          context.drawImage(image, 0, 0, sampleSize, sampleSize);
+        } finally {
+          image.close();
+        }
+      }
 
       const { data } = context.getImageData(0, 0, sampleSize, sampleSize);
       let luminance = 0;
