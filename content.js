@@ -1,146 +1,50 @@
 (function() {
   'use strict';
 
+  const styleId = 'x-background-customizer';
+  const settingsKeys = ['xCustomMode', 'xCustomImage', 'xCustomColor'];
+  const backdropColor = '#17141e';
+  const sampleSize = 32;
+  const themeBackgrounds = ['0, 0, 0', '21, 32, 43', '255, 255, 255'].flatMap(
+    (rgb) => [
+      `[style*="background-color: rgb(${rgb})"]`,
+      `[style*="background-color:rgb(${rgb.replaceAll(' ', '')})"]`
+    ]
+  ).join(', ');
+
   let customStyle = null;
   let observer = null;
+  let revision = 0;
 
   init();
 
   chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     if (request.action === 'applyBackground') {
-      applyCustomization(request.settings);
-      sendResponse({ success: true });
-    } else if (request.action === 'resetBackground') {
+      applyCustomization(request.settings).then(() => sendResponse({ success: true }));
+      return true;
+    }
+    if (request.action === 'resetBackground') {
+      revision++;
       removeCustomization();
       sendResponse({ success: true });
     }
-    return true;
+    return false;
   });
 
   async function init() {
-    const data = await chrome.storage.local.get([
-      'xCustomMode',
-      'xCustomImage',
-      'xCustomColor'
-    ]);
-
-    if (data.xCustomMode) {
-      applyCustomization(data);
+    const settings = await chrome.storage.local.get(settingsKeys);
+    if (revision === 0 && settings.xCustomMode) {
+      await applyCustomization(settings);
     }
   }
 
-  function applyCustomization(settings) {
-    if ((settings.xCustomMode === 'image' && !settings.xCustomImage) ||
-        (settings.xCustomMode === 'color' && !settings.xCustomColor)) {
-      removeCustomization();
-      return;
-    }
-
-    removeStyle();
-
-    const style = document.createElement('style');
-    style.id = 'x-background-customizer';
-
-    let css = '';
-
+  async function applyCustomization(settings) {
+    const currentRevision = ++revision;
+    let css;
     if (settings.xCustomMode === 'image' && settings.xCustomImage) {
-      css = `
-        html {
-          background-color: transparent !important;
-        }
-
-        body {
-          background-image: url('${settings.xCustomImage}') !important;
-          background-size: cover !important;
-          background-position: center !important;
-          background-attachment: fixed !important;
-          background-repeat: no-repeat !important;
-        }
-
-        #react-root,
-        #react-root > div,
-        #react-root > div > div,
-        #react-root > div > div > div,
-        #react-root > div > div > div > div,
-        [data-testid="primaryColumn"],
-        [data-testid="sidebarColumn"] {
-          background: transparent !important;
-          background-color: transparent !important;
-        }
-
-        [style*="background-color: rgb(0, 0, 0)"],
-        [style*="background-color:rgb(0,0,0)"],
-        [style*="background-color: rgb(21, 32, 43)"],
-        [style*="background-color:rgb(21,32,43)"] {
-          background-color: rgba(10, 10, 14, 0.45) !important;
-          backdrop-filter: blur(20px) saturate(180%) !important;
-          -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
-        }
-
-        header[role="banner"] {
-          background-color: rgba(10, 10, 14, 0.45) !important;
-          backdrop-filter: blur(20px) saturate(180%) !important;
-          -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
-        }
-
-        header[role="banner"] * {
-          background: transparent !important;
-          background-color: transparent !important;
-          backdrop-filter: none !important;
-          -webkit-backdrop-filter: none !important;
-        }
-
-        nav[role="navigation"] a,
-        nav[role="navigation"] div[role="link"],
-        nav[role="navigation"] button,
-        [data-testid="AppTabBar"] a,
-        [data-testid="AppTabBar"] div[role="link"],
-        [data-testid="AppTabBar"] button {
-          background: transparent !important;
-          background-color: transparent !important;
-          backdrop-filter: none !important;
-          -webkit-backdrop-filter: none !important;
-        }
-
-        [data-testid="sidebarColumn"] div:has(input) {
-          background: transparent !important;
-          background-color: transparent !important;
-          backdrop-filter: none !important;
-          -webkit-backdrop-filter: none !important;
-        }
-
-        [data-testid="sidebarColumn"] div:has(> input) {
-          background-color: rgba(0, 0, 0, 0.6) !important;
-          backdrop-filter: blur(12px) saturate(180%) !important;
-          -webkit-backdrop-filter: blur(12px) saturate(180%) !important;
-        }
-
-        .css-g5y9jx.r-1awozwy.r-aqfbo4.r-kemksi.r-18u37iz.r-1h3ijdo.r-6gpygo.r-15ysp7h.r-1xcajam.r-s5r7i3.r-136ojw6.r-1hycxz {
-          background-color: rgba(0, 0, 0, 0.55) !important;
-          backdrop-filter: blur(12px) saturate(180%) !important;
-          -webkit-backdrop-filter: blur(12px) saturate(180%) !important;
-        }
-
-        .css-g5y9jx r-15zivkp r-1bymd8e r-13qz1uu {
-          background-color: rgba(10, 10, 14, 0.45) !important;
-          backdrop-filter: blur(20px) saturate(180%) !important;
-          -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
-        }
-
-        .css-g5y9jx r-15zivkp r-1bymd8e r-13qz1uu * {
-          background: transparent !important;
-          background-color: transparent !important;
-          backdrop-filter: none !important;
-          -webkit-backdrop-filter: none !important;
-        }
-
-        [data-testid="tweetTextarea_0"],
-        [data-testid="toolBar"],
-        [data-testid="cellInnerDiv"] {
-          background: transparent !important;
-          background-color: transparent !important;
-        }
-      `;
+      const lightImage = await isLightImage(settings.xCustomImage);
+      if (currentRevision !== revision) return;
+      css = imageStyles(settings.xCustomImage, lightImage);
     } else if (settings.xCustomMode === 'color' && settings.xCustomColor) {
       css = `
         body {
@@ -151,44 +55,142 @@
           background: transparent !important;
         }
       `;
+    } else {
+      removeCustomization();
+      return;
     }
 
-    style.textContent = css;
-    document.documentElement.appendChild(style);
-    customStyle = style;
+    if (!customStyle) {
+      customStyle = document.createElement('style');
+      customStyle.id = styleId;
+      customStyle.textContent = css;
+      document.documentElement.appendChild(customStyle);
+      startObserver();
+    } else {
+      customStyle.textContent = css;
+    }
+  }
 
-    startObserver();
+  async function isLightImage(source) {
+    try {
+      const image = new Image();
+      image.src = source;
+      await image.decode();
+
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = sampleSize;
+      const context = canvas.getContext('2d');
+      context.fillStyle = backdropColor;
+      context.fillRect(0, 0, sampleSize, sampleSize);
+      context.drawImage(image, 0, 0, sampleSize, sampleSize);
+
+      const { data } = context.getImageData(0, 0, sampleSize, sampleSize);
+      let luminance = 0;
+      for (let index = 0; index < data.length; index += 4) {
+        luminance += 0.2126 * linearChannel(data[index])
+          + 0.7152 * linearChannel(data[index + 1])
+          + 0.0722 * linearChannel(data[index + 2]);
+      }
+      // At this luminance, pure black and pure white have the same contrast.
+      return luminance / (data.length / 4) >= 0.179;
+    } catch {
+      return false;
+    }
+  }
+
+  function linearChannel(value) {
+    const channel = value / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  }
+
+  function imageStyles(source, lightImage) {
+    const textColor = lightImage ? '#000' : '#fff';
+    const tint = lightImage ? '255 255 255' : '0 0 0';
+
+    return `
+      html {
+        --x-custom-text: ${textColor};
+        --x-custom-panel: rgb(${tint} / .48);
+        --x-custom-toolbar: rgb(${tint} / .87);
+        background: ${backdropColor} !important;
+        isolation: isolate;
+      }
+
+      html::before {
+        content: "";
+        position: fixed;
+        inset: -8px;
+        z-index: -1;
+        pointer-events: none;
+        background: linear-gradient(rgb(${tint} / .22), rgb(${tint} / .22)),
+          url(${JSON.stringify(source)}) center / cover no-repeat;
+        filter: blur(4px);
+      }
+
+      body,
+      #react-root,
+      #react-root > div,
+      #react-root > div > div,
+      #react-root > div > div > div,
+      #react-root > div > div > div > div {
+        background: transparent !important;
+      }
+
+      :is(header[role="banner"], [data-testid="primaryColumn"], [data-testid="sidebarColumn"]) {
+        color: var(--x-custom-text) !important;
+        background-color: var(--x-custom-panel) !important;
+      }
+
+      :is(header[role="banner"], [data-testid="primaryColumn"], [data-testid="sidebarColumn"])
+        :is(${themeBackgrounds}):not(:is(button, a, [role="button"], [role="link"], [role="dialog"] *)) {
+        background-color: transparent !important;
+      }
+
+      :is([data-testid="sidebarColumn"] form[role="search"], [data-testid="TopNavBar"],
+        [data-testid="primaryColumn"] > div > div:first-child > div[style*="position: sticky"]) {
+        background-color: var(--x-custom-toolbar) !important;
+      }
+
+      :is(header[role="banner"], [data-testid="primaryColumn"], [data-testid="sidebarColumn"])
+        :is([dir], p, h1, h2, h3, [role="heading"], input, textarea, [contenteditable="true"]):not(
+          :is(a, a *, button, button *, [role="button"], [role="button"] *, [role="dialog"], [role="dialog"] *)
+        ),
+      header[role="banner"] nav :is(a, a [dir], a span, a svg) {
+        color: var(--x-custom-text) !important;
+      }
+
+      :has(> [data-testid="primaryColumn"]) > [data-testid="sidebarColumn"] {
+        position: sticky !important;
+        top: 0 !important;
+        align-self: flex-start !important;
+        max-height: 100dvh;
+        overflow-y: auto;
+        scrollbar-width: thin;
+      }
+
+      :is([data-testid="sidebarColumn"] > div, [data-testid="sidebarColumn"] > div > div):is(
+        [style*="top:"], [style*="bottom:"]
+      ) {
+        top: auto !important;
+        bottom: auto !important;
+        margin-block: 0 !important;
+      }
+    `;
   }
 
   function removeCustomization() {
-    removeStyle();
-    if (observer) {
-      observer.disconnect();
-      observer = null;
-    }
-  }
-
-  function removeStyle() {
-    if (customStyle) {
-      customStyle.remove();
-      customStyle = null;
-    }
-    const existing = document.getElementById('x-background-customizer');
-    if (existing) existing.remove();
+    observer?.disconnect();
+    observer = null;
+    customStyle?.remove();
+    customStyle = null;
   }
 
   function startObserver() {
-    if (observer) observer.disconnect();
-
     observer = new MutationObserver(() => {
-      if (!document.getElementById('x-background-customizer') && customStyle) {
+      if (customStyle && !customStyle.isConnected) {
         document.documentElement.appendChild(customStyle);
       }
     });
-
-    observer.observe(document.documentElement, {
-      childList: true,
-      subtree: true
-    });
+    observer.observe(document.documentElement, { childList: true });
   }
 })();
