@@ -1,80 +1,86 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>xExperienceCustomization</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>背景設定 · xExperienceCustomization</title>
   <link rel="stylesheet" href="popup.css">
+  <script src="popup.js" defer></script>
 </head>
 <body>
-  <div class="container">
-    <aside class="sidebar">
-      <nav class="sidebar-nav">
-        <button class="nav-item active" data-tab="background" title="背景">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-            <circle cx="8.5" cy="8.5" r="1.5"></circle>
-            <polyline points="21 15 16 10 5 21"></polyline>
-          </svg>
-          <span>背景</span>
-        </button>
-      </nav>
-    </aside>
+  <main class="settings">
+    <header class="heading">
+      <span class="brand-icon" aria-hidden="true">X</span>
+      <div>
+        <p class="brand-name">xExperienceCustomization</p>
+        <h1>背景設定</h1>
+      </div>
+    </header>
 
-    <main class="main-content">
-      <div class="tab-content" id="tab-background">
-        <h2>背景設定</h2>
-        
-        <div class="toggle-group">
-          <span class="toggle-label">画像</span>
-          <label class="toggle-switch">
-            <input type="checkbox" id="mode-toggle">
-            <span class="toggle-slider"></span>
-          </label>
-          <span class="toggle-label">カラー</span>
-        </div>
-
-        <div class="mode-panel" id="image-panel">
-          <div class="upload-area">
-            <input type="file" id="image-upload" accept="image/*" hidden>
-            <button class="upload-btn" id="upload-trigger">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                <polyline points="17 8 12 3 7 8"></polyline>
-                <line x1="12" y1="3" x2="12" y2="15"></line>
-              </svg>
-              画像をアップロード
-            </button>
-            <p class="upload-hint">クリックして画像を選択</p>
-          </div>
-          <div class="preview-area" id="image-preview" hidden>
-            <img id="preview-img" alt="プレビュー">
-            <button class="remove-btn" id="remove-image">削除</button>
-          </div>
-        </div>
-
-        <div class="mode-panel hidden" id="color-panel">
-          <label class="color-label">
-            背景色を選択
-            <input type="color" id="color-picker" value="#0f0f23">
-          </label>
-          <div class="color-presets">
-            <button class="preset" data-color="#0f0f23" style="background: #0f0f23;"></button>
-            <button class="preset" data-color="#1a1a2e" style="background: #1a1a2e;"></button>
-            <button class="preset" data-color="#16213e" style="background: #16213e;"></button>
-            <button class="preset" data-color="#0f3460" style="background: #0f3460;"></button>
-            <button class="preset" data-color="#1a1a1a" style="background: #1a1a1a;"></button>
-            <button class="preset" data-color="#2d132c" style="background: #2d132c;"></button>
-          </div>
-        </div>
-
-        <div class="action-buttons">
-          <button class="btn-secondary" id="reset-btn">リセット</button>
+    <section class="preview-section" aria-labelledby="preview-title">
+      <div class="section-heading">
+        <h2 id="preview-title">プレビュー</h2>
+        <span id="preview-label" class="preview-label">未設定</span>
+      </div>
+      <div class="preview" id="preview">
+        <img class="preview-image" id="preview-image" alt="" hidden>
+        <div class="sample-feed" aria-hidden="true">
+          <div class="sample-header"><i></i><i></i><i></i></div>
+          <div class="sample-post"><span></span><i></i><i></i></div>
+          <div class="sample-post"><span></span><i></i><i></i></div>
         </div>
       </div>
-    </main>
-  </div>
+    </section>
 
-  <script src="popup.js"></script>
+    <fieldset id="controls" class="controls" disabled>
+      <legend>背景の種類</legend>
+      <div class="mode-options">
+        <label>
+          <input type="radio" name="mode" value="image" checked>
+          <span>画像</span>
+        </label>
+        <label>
+          <input type="radio" name="mode" value="color">
+          <span>カラー</span>
+        </label>
+      </div>
+
+      <section class="panel image-panel" id="image-panel" aria-label="背景画像">
+        <input type="file" id="image-upload" accept="image/*" hidden>
+        <span class="upload-icon" aria-hidden="true">↑</span>
+        <div class="upload-copy">
+          <p>背景画像</p>
+          <p class="image-detail">画像は中央を基準に表示されます</p>
+        </div>
+        <div class="image-actions">
+          <button type="button" class="button-primary" id="upload-trigger">画像を選択</button>
+          <button type="button" class="button-text" id="remove-image" hidden>削除</button>
+        </div>
+      </section>
+
+      <section class="panel color-panel" id="color-panel" aria-label="背景色" hidden>
+        <label class="color-control">
+          <span>背景色</span>
+          <span class="color-value">
+            <output id="color-code">#0F0F23</output>
+            <input type="color" id="color-picker" value="#0f0f23">
+          </span>
+        </label>
+        <div class="color-presets" role="group" aria-label="プリセット">
+          <button type="button" class="preset" data-color="#0f0f23" style="--swatch: #0f0f23" aria-label="ミッドナイト" title="ミッドナイト" aria-pressed="false"></button>
+          <button type="button" class="preset" data-color="#1a1a2e" style="--swatch: #1a1a2e" aria-label="インディゴ" title="インディゴ" aria-pressed="false"></button>
+          <button type="button" class="preset" data-color="#16213e" style="--swatch: #16213e" aria-label="ネイビー" title="ネイビー" aria-pressed="false"></button>
+          <button type="button" class="preset" data-color="#0f3460" style="--swatch: #0f3460" aria-label="ディープブルー" title="ディープブルー" aria-pressed="false"></button>
+          <button type="button" class="preset" data-color="#1a1a1a" style="--swatch: #1a1a1a" aria-label="チャコール" title="チャコール" aria-pressed="false"></button>
+          <button type="button" class="preset" data-color="#2d132c" style="--swatch: #2d132c" aria-label="プラム" title="プラム" aria-pressed="false"></button>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <p id="status" class="status" role="status"></p>
+        <button type="button" class="button-text reset" id="reset-btn">初期設定に戻す</button>
+      </footer>
+    </fieldset>
+  </main>
 </body>
 </html>

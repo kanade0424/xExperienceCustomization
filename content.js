@@ -30,6 +30,12 @@
   }
 
   function applyCustomization(settings) {
+    if ((settings.xCustomMode === 'image' && !settings.xCustomImage) ||
+        (settings.xCustomMode === 'color' && !settings.xCustomColor)) {
+      removeCustomization();
+      return;
+    }
+
     removeStyle();
 
     const style = document.createElement('style');

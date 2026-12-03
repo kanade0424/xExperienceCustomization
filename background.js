@@ -13,8 +13,8 @@ chrome.action.onClicked.addListener(async () => {
   const win = await chrome.windows.create({
     url: chrome.runtime.getURL('popup.html'),
     type: 'popup',
-    width: 420,
-    height: 560
+    width: 460,
+    height: 640
   });
 
   settingsWindowId = win.id;
